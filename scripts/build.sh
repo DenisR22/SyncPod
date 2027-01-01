@@ -9,6 +9,9 @@ mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp Resources/SyncPod.icns $app/Contents/Resources/
 rm -f $app/Contents/MacOS/SyncPod  # don't overwrite a running app
 cp "$(swift build -c release --show-bin-path)/SyncPod" $app/Contents/MacOS/SyncPod
+# SwiftPM records the oldest supported version as the SDK version, and macOS would give the app that version's style.
+# We record the real one, as Xcode does.
+xcrun vtool -set-build-version macos 26.0 $(xcrun --show-sdk-version) -replace -output $app/Contents/MacOS/SyncPod $app/Contents/MacOS/SyncPod 2>/dev/null
 cat > $app/Contents/Info.plist <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -17,10 +20,10 @@ cat > $app/Contents/Info.plist <<P
   <key>CFBundleName</key><string>SyncPod</string>
   <key>CFBundleExecutable</key><string>SyncPod</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2</string>
-  <key>CFBundleVersion</key><string>0.2</string>
+  <key>CFBundleShortVersionString</key><string>0.3</string>
+  <key>CFBundleVersion</key><string>0.3</string>
   <key>CFBundleIconFile</key><string>SyncPod</string>
-  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAudioCaptureUsageDescription</key><string>SyncPod captures your Mac's sound to send it to your HomePods.</string>
   <key>NSLocalNetworkUsageDescription</key><string>SyncPod looks for your HomePods and sends them the sound.</string>

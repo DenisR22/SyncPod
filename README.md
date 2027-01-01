@@ -2,6 +2,8 @@
 
 A small Mac menu bar app that sends your Mac's sound to several HomePods at once, over AirPlay 2.
 
+<img src="docs/window.png" width="300" alt="The SyncPod window">
+
 This is a learning project: every part is written by hand in Swift, from audio capture to the AirPlay protocol, with no external dependencies.
 
 ## What it does
@@ -13,7 +15,7 @@ This is a learning project: every part is written by hand in Swift, from audio c
 
 ## Install
 
-You need macOS 15 or later, and Xcode with Swift 6.2 or later. There is no ready-made app to download yet.
+You need macOS 26 or later (for Liquid Glass) and Xcode 26 or later. There is no ready-made app to download yet.
 
 ```bash
 git clone https://github.com/DenisR22/SyncPod.git
