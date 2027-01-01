@@ -4,7 +4,7 @@ A small Mac menu bar app that sends your Mac's sound to several HomePods at once
 
 <img src="docs/window.png" width="300" alt="The SyncPod window">
 
-This is a learning project: every part is written by hand in Swift, from audio capture to the AirPlay protocol, with no external dependencies.
+This is a learning project: the code was written by Claude, Anthropic's AI, at my request, so I could understand how an app like this works. Everything is in Swift, from audio capture to the AirPlay protocol, with no external dependencies.
 
 ## What it does
 
