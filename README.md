@@ -12,6 +12,7 @@ This is a learning project: the code was written by Claude, Anthropic's AI, at m
 - One volume for all speakers, or one volume per speaker.
 - The Mac's volume keys and the + and - buttons on the HomePods work while streaming.
 - You can add or remove a speaker without interrupting the others.
+- In English or French, following your macOS language (English if yours is neither).
 
 ## Install
 

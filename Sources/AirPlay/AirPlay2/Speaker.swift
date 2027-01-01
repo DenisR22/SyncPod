@@ -133,7 +133,7 @@ final class Speaker {
             let response = try await rtsp.request("POST", "/pair-setup", headers: ["X-Apple-HKP": "4"],
                                                   type: "application/octet-stream", body: TLV.encode(fields))
             let fields = try TLV.decode(response.body)
-            if let error = fields[TLV.error] { throw AirPlayError.pairing("error \(error)") }
+            if let error = fields[TLV.error] { throw AirPlayError.pairing(String(localized: "error \(error.map(String.init).joined(separator: " "))")) }
             return fields
         }
         // The first 0x10 asks for transient pairing, with no code to read on the speaker.
@@ -143,9 +143,9 @@ final class Speaker {
         for _ in 0..<20 where srp == nil {
             srp = SRPClient(salt: salt, speakerKey: key, a: (0..<32).map { _ in UInt8.random(in: 0...255) })
         }
-        guard let srp else { throw AirPlayError.pairing("invalid speaker key") }
+        guard let srp else { throw AirPlayError.pairing(String(localized: "invalid speaker key")) }
         let reply = try await send([(TLV.state, [3]), (TLV.publicKey, srp.publicKey), (TLV.proof, srp.proof)])
-        guard srp.verify(reply[TLV.proof] ?? []) else { throw AirPlayError.pairing("the speaker's proof is wrong") }
+        guard srp.verify(reply[TLV.proof] ?? []) else { throw AirPlayError.pairing(String(localized: "the speaker's proof is wrong")) }
         return srp.secret
     }
 

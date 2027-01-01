@@ -95,7 +95,7 @@ final class PTPClock {
             events = try UDPSocket(port: 319)
             general = try UDPSocket(port: 320)
         } catch {
-            throw AirPlayError.connection("clock ports 319 and 320 are already in use by another app")
+            throw AirPlayError.connection(String(localized: "clock ports 319 and 320 are already in use by another app"))
         }
         message = PTPMessage(clock: identity)
         events.listen(on: queue) { [weak self] request, ip, _ in

@@ -18,7 +18,7 @@ final class LoginItem {
     func refresh() {
         let state = SMAppService.mainApp.status
         isActive = state == .enabled || state == .requiresApproval
-        message = state == .requiresApproval ? "Allow it in System Settings > General > Login Items." : nil
+        message = state == .requiresApproval ? String(localized: "Allow it in System Settings > General > Login Items.") : nil
     }
 
     func setActive(_ active: Bool) {
@@ -27,7 +27,7 @@ final class LoginItem {
             refresh()
         } catch {
             refresh()
-            message = message ?? "macOS refused: \(error.localizedDescription)"
+            message = message ?? String(localized: "macOS refused: \(error.localizedDescription)")
         }
     }
 }

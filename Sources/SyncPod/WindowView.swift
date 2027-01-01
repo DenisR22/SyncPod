@@ -42,7 +42,7 @@ struct WindowView: View {
 
     private var messages: [String] {
         let speakers = streamer.speakers.compactMap { row in
-            if case .failed(let message) = row.state { "\(row.id): \(message)" } else { nil as String? }
+            if case .failed(let message) = row.state { String(localized: "\(row.id): \(message)") } else { nil as String? }
         }
         return [streamer.errorMessage].compactMap { $0 } + speakers + [loginItem.message].compactMap { $0 }
     }
@@ -99,11 +99,11 @@ private struct SpeakerTile: View {
 
     private var status: String {
         switch row.state {
-        case .failed: "Try Again"
-        case _ where !row.isSelected: "Off"
-        case .idle: "Ready"
-        case .connecting: "Connecting…"
-        case .playing: "Playing"
+        case .failed: String(localized: "Try Again")
+        case _ where !row.isSelected: String(localized: "Off")
+        case .idle: String(localized: "Ready")
+        case .connecting: String(localized: "Connecting…")
+        case .playing: String(localized: "Playing")
         }
     }
 }
@@ -159,7 +159,7 @@ private struct VolumeView: View {
     }
 
     private func gauge(_ row: SpeakerRow, forAll: Bool) -> some View {
-        BigSlider(name: forAll ? "Speaker volume" : "\(row.id) volume", volume: forAll ? streamer.sharedVolume : row.volume) {
+        BigSlider(name: forAll ? String(localized: "Speaker volume") : String(localized: "\(row.id) volume"), volume: forAll ? streamer.sharedVolume : row.volume) {
             if forAll { streamer.adjustAll(volume: $0) } else { streamer.adjust(row.id, volume: $0) }
         }
         .disabled(!forAll && !row.isSelected)
@@ -186,7 +186,7 @@ struct BigSlider: View {
                 Image(systemName: "speaker.wave.3.fill", variableValue: volume / 100)
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(.black.opacity(0.65))
                     .frame(width: 20).padding(.leading, 9)
-                Text("\(Int(volume))").font(.caption.weight(.medium)).monospacedDigit()
+                Text(verbatim: "\(Int(volume))").font(.caption.weight(.medium)).monospacedDigit()
                     .foregroundStyle(volume > 88 ? AnyShapeStyle(.black.opacity(0.65)) : AnyShapeStyle(.secondary))
                     .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12)
             }
@@ -232,10 +232,10 @@ private struct StreamButton: View {
 
     private var title: String {
         switch streamer.state {
-        case .stopped: "Stream"
-        case .preparing: "Cancel"
-        case .streaming: "Stop"
-        case .stopping: "Stopping…"
+        case .stopped: String(localized: "Stream")
+        case .preparing: String(localized: "Cancel")
+        case .streaming: String(localized: "Stop")
+        case .stopping: String(localized: "Stopping…")
         }
     }
 }

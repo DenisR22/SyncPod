@@ -16,9 +16,9 @@ public enum CaptureError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .coreAudio(let step, let code): "Core Audio failed: \(step) (code \(code))"
-        case .processWithoutAudio(let pid): "Process \(pid) has no open audio output"
-        case .unreadableFormat: "Unexpected audio format"
+        case .coreAudio(let step, let code): String(localized: "Core Audio failed: \(step) (code \(String(code)))")
+        case .processWithoutAudio(let pid): String(localized: "Process \(String(pid)) has no open audio output")
+        case .unreadableFormat: String(localized: "Unexpected audio format")
         }
     }
 }
@@ -146,6 +146,6 @@ public final class AudioCapture {
     }
 }
 
-private func check(_ step: String, _ code: OSStatus) throws {
-    guard code == noErr else { throw CaptureError.coreAudio(step: step, code: code) }
+private func check(_ step: String.LocalizationValue, _ code: OSStatus) throws {
+    guard code == noErr else { throw CaptureError.coreAudio(step: String(localized: step), code: code) }
 }

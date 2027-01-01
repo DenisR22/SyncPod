@@ -1,0 +1,56 @@
+/* On the left, the sentence in the code; on the right, the French. A sentence missing here is shown in English. */
+
+/* The window */
+"Looking for HomePods…" = "Recherche des HomePod…";
+"If they don't appear, allow SyncPod in System Settings > Privacy & Security > Local Network." = "S'ils n'apparaissent pas, autorise SyncPod dans Réglages Système > Confidentialité et sécurité > Réseau local.";
+"Try Again" = "Réessayer";
+"Off" = "Désactivée";
+"Ready" = "Prête";
+"Connecting…" = "Connexion…";
+"Playing" = "En lecture";
+"%@: %@" = "%1$@ : %2$@";
+
+/* Volume */
+"Volume" = "Volume";
+"Linked" = "Ensemble";
+"One volume for all speakers. While streaming, the Mac's volume keys control it too." = "Un seul volume pour toutes les enceintes. Pendant la diffusion, les touches de volume du Mac le règlent aussi.";
+"Unlinked: volume changed on “%@”." = "Séparées : volume changé sur « %@ ».";
+"Speaker volume" = "Volume des enceintes";
+"%@ volume" = "Volume de %@";
+
+/* Buttons and options */
+"Stream" = "Diffuser";
+"Cancel" = "Annuler";
+"Stop" = "Arrêter";
+"Stopping…" = "Arrêt…";
+"More options" = "Plus d'options";
+"Close options" = "Fermer les options";
+"Open at login" = "Ouvrir au démarrage du Mac";
+"Version %@" = "Version %@";
+"Quit" = "Quitter";
+
+/* Errors */
+"Allow it in System Settings > General > Login Items." = "À autoriser dans Réglages Système > Général > Ouverture.";
+"macOS refused: %@" = "macOS a refusé : %@";
+"Not responding" = "Ne répond plus";
+"Speaker “%@” not found on the network" = "Enceinte « %@ » introuvable sur le réseau";
+"Couldn't connect: %@" = "Connexion impossible : %@";
+"timed out" = "délai dépassé";
+"unknown address" = "adresse inconnue";
+"closed by the speaker" = "fermée par l'enceinte";
+"clock ports 319 and 320 are already in use by another app" = "les ports d'horloge 319 et 320 sont déjà pris par un autre logiciel";
+"%@ refused: %@ %@" = "%1$@ refusé : %2$@ %3$@";
+"Unreadable response" = "Réponse illisible";
+"Couldn't pair: %@" = "Appairage impossible : %@";
+"error %@" = "erreur %@";
+"invalid speaker key" = "clé de l'enceinte invalide";
+"the speaker's proof is wrong" = "preuve de l'enceinte fausse";
+"Core Audio failed: %@ (code %@)" = "Core Audio a échoué : %1$@ (code %2$@)";
+"creating the tap" = "création du tap";
+"creating the virtual device" = "création du périphérique virtuel";
+"installing the callback" = "installation du rappel";
+"starting" = "démarrage";
+"finding the process" = "recherche du processus";
+"reading the format" = "lecture du format";
+"Process %@ has no open audio output" = "Le processus %@ n'a pas ouvert de sortie audio";
+"Unexpected audio format" = "Format audio inattendu";

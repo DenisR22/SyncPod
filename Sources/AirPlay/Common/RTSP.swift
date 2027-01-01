@@ -11,11 +11,11 @@ public enum AirPlayError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notFound(let name): "Speaker “\(name)” not found on the network"
-        case .connection(let reason): "Couldn't connect: \(reason)"
-        case .refused(let message, let code, let reason): "\(message) refused: \(code) \(reason)"
-        case .unreadableResponse: "Unreadable response"
-        case .pairing(let reason): "Couldn't pair: \(reason)"
+        case .notFound(let name): String(localized: "Speaker “\(name)” not found on the network")
+        case .connection(let reason): String(localized: "Couldn't connect: \(reason)")
+        case .refused(let message, let code, let reason): String(localized: "\(message) refused: \(String(code)) \(reason)")
+        case .unreadableResponse: String(localized: "Unreadable response")
+        case .pairing(let reason): String(localized: "Couldn't pair: \(reason)")
         }
     }
 }
@@ -113,11 +113,11 @@ final class RTSPClient {
             queue.asyncAfter(deadline: .now() + 3) {
                 if !pending.isFinished { print("Still waiting. If macOS asks for access to the local network, allow it.") }
             }
-            queue.asyncAfter(deadline: .now() + timeout) { pending.finish(.failure(AirPlayError.connection("timed out"))) }
+            queue.asyncAfter(deadline: .now() + timeout) { pending.finish(.failure(AirPlayError.connection(String(localized: "timed out")))) }
         }
         guard let local = Self.address(connection.currentPath?.localEndpoint),
               let remote = Self.address(connection.currentPath?.remoteEndpoint) else {
-            throw AirPlayError.connection("unknown address")
+            throw AirPlayError.connection(String(localized: "unknown address"))
         }
         return (local, remote)
     }
@@ -187,7 +187,7 @@ final class RTSPClient {
                 if let data, !data.isEmpty {
                     continuation.resume(returning: data)
                 } else {
-                    continuation.resume(throwing: error ?? AirPlayError.connection("closed by the speaker"))
+                    continuation.resume(throwing: error ?? AirPlayError.connection(String(localized: "closed by the speaker")))
                 }
             }
         }

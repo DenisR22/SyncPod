@@ -7,6 +7,7 @@ app=build/SyncPod.app
 swift build -c release --product SyncPod
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp Resources/SyncPod.icns $app/Contents/Resources/
+cp -R Resources/*.lproj $app/Contents/Resources/  # macOS picks the user's language there, or English
 rm -f $app/Contents/MacOS/SyncPod  # don't overwrite a running app
 cp "$(swift build -c release --show-bin-path)/SyncPod" $app/Contents/MacOS/SyncPod
 # SwiftPM records the oldest supported version as the SDK version, and macOS would give the app that version's style.
@@ -17,6 +18,7 @@ cat > $app/Contents/Info.plist <<P
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>local.syncpod</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleName</key><string>SyncPod</string>
   <key>CFBundleExecutable</key><string>SyncPod</string>
   <key>CFBundlePackageType</key><string>APPL</string>

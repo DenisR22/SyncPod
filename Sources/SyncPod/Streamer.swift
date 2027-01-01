@@ -255,7 +255,7 @@ final class Streamer {
 
     private func lost(_ id: String) {
         guard let session, row(id)?.state == .playing else { return }
-        update(id) { $0.state = .failed("Not responding") }
+        update(id) { $0.state = .failed(String(localized: "Not responding")) }
         Task {
             await session.removeSpeaker(id)
             stopIfNobodyLeft()

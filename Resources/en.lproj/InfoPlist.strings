@@ -1,0 +1,2 @@
+"NSAudioCaptureUsageDescription" = "SyncPod captures your Mac's sound to send it to your HomePods.";
+"NSLocalNetworkUsageDescription" = "SyncPod looks for your HomePods and sends them the sound.";
