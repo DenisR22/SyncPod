@@ -20,8 +20,8 @@ cat > $app/Contents/Info.plist <<P
   <key>CFBundleName</key><string>SyncPod</string>
   <key>CFBundleExecutable</key><string>SyncPod</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.3</string>
-  <key>CFBundleVersion</key><string>0.3</string>
+  <key>CFBundleShortVersionString</key><string>0.4</string>
+  <key>CFBundleVersion</key><string>0.4</string>
   <key>CFBundleIconFile</key><string>SyncPod</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSUIElement</key><true/>

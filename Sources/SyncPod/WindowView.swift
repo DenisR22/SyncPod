@@ -7,29 +7,37 @@ struct WindowView: View {
     let streamer: Streamer
     var loginItem = LoginItem()
     var version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+    @State private var options = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            if streamer.speakers.isEmpty {
-                SearchingView()
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: min(2, streamer.speakers.count)), spacing: 10) {
-                    ForEach(streamer.speakers) { SpeakerTile(row: $0, streamer: streamer) }
+        VStack(spacing: 0) {
+            VStack(spacing: 10) {
+                if streamer.speakers.isEmpty {
+                    SearchingView()
+                } else {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: min(2, streamer.speakers.count)), spacing: 10) {
+                        ForEach(streamer.speakers) { SpeakerTile(row: $0, streamer: streamer) }
+                    }
+                    VolumeView(streamer: streamer)
                 }
-                VolumeView(streamer: streamer)
+                ForEach(messages, id: \.self) { message in
+                    Text(message).font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6)
+                }
+                HStack(spacing: 10) {
+                    StreamButton(streamer: streamer)
+                    OptionsButton(isOpen: $options)
+                }
             }
-            ForEach(messages, id: \.self) { message in
-                Text(message).font(.caption).frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6)
-            }
-            HStack(spacing: 10) {
-                StreamButton(streamer: streamer)
-                MoreMenu(streamer: streamer, loginItem: loginItem, version: version)
+            // The options come out of the "…" button, and go back into it.
+            Drawer(isOpen: options, pinnedTo: .top, origin: UnitPoint(x: 0.93, y: 0), scale: 0.7) {
+                OptionsView(streamer: streamer, loginItem: loginItem, version: version)
             }
         }
         .padding(12)
         .frame(width: 300)
-        .onAppear { loginItem.refresh() }
+        .background { Button("Quit") { streamer.quit() }.keyboardShortcut("q").opacity(0).accessibilityHidden(true) }
+        .onAppear { options = false; loginItem.refresh() }
     }
 
     private var messages: [String] {
@@ -103,9 +111,11 @@ private struct SpeakerTile: View {
 /// Linked, one slider for all the speakers. Unlinked, each has its own.
 private struct VolumeView: View {
     let streamer: Streamer
+    /// Kept so that the sentence stays readable while its drawer closes.
+    @State private var unlinkedBy = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Volume").fontWeight(.semibold)
                 Spacer()
@@ -115,23 +125,45 @@ private struct VolumeView: View {
                 .toggleStyle(Pill())
                 .help("One volume for all speakers. While streaming, the Mac's volume keys control it too.")
             }
-            if streamer.isLinked {
-                BigSlider(name: "Speaker volume", volume: streamer.sharedVolume) { streamer.adjustAll(volume: $0) }
-            } else {
-                ForEach(streamer.speakers) { row in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(row.id).font(.caption).foregroundStyle(.secondary)
-                        BigSlider(name: "\(row.id) volume", volume: row.volume) { streamer.adjust(row.id, volume: $0) }
+            .padding(.bottom, 10)
+            // When linked, the first gauge controls everyone. The others are hidden right behind it:
+            // they come out when unlinked, and go back the same way.
+            ForEach(Array(streamer.speakers.enumerated()), id: \.element.id) { index, row in
+                if index == 0 {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Drawer(isOpen: !streamer.isLinked, gap: 0, pinnedTo: .top) { name(row) }
+                        gauge(row, forAll: streamer.isLinked)
                     }
-                    .disabled(!row.isSelected)
-                }
-                if let speaker = streamer.unlinkedBy {
-                    Text("Unlinked: volume changed on “\(speaker)”.").font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Drawer(isOpen: !streamer.isLinked) {
+                        VStack(alignment: .leading, spacing: 0) { name(row); gauge(row, forAll: false) }
+                    }
+                    .zIndex(-Double(index))
                 }
             }
+            Drawer(isOpen: !streamer.isLinked && streamer.unlinkedBy != nil) {
+                Text("Unlinked: volume changed on “\(unlinkedBy)”.").font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .zIndex(-Double(streamer.speakers.count))
         }
         .tile()
+        .onChange(of: streamer.unlinkedBy, initial: true) { if let name = $1 { unlinkedBy = name } }
+    }
+
+    private func name(_ row: SpeakerRow) -> some View {
+        Text(row.id).font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
+            // The name arrives once there is room, and leaves first: it never crosses a gauge.
+            .opacity(streamer.isLinked ? 0 : 1)
+            .animation(streamer.isLinked ? .easeOut(duration: 0.08) : .easeOut(duration: 0.18).delay(0.12), value: streamer.isLinked)
+    }
+
+    private func gauge(_ row: SpeakerRow, forAll: Bool) -> some View {
+        BigSlider(name: forAll ? "Speaker volume" : "\(row.id) volume", volume: forAll ? streamer.sharedVolume : row.volume) {
+            if forAll { streamer.adjustAll(volume: $0) } else { streamer.adjust(row.id, volume: $0) }
+        }
+        .disabled(!forAll && !row.isSelected)
+        .animation(.window, value: streamer.isLinked)  // if the volumes differ, the white slides from one to the other
     }
 }
 
@@ -208,29 +240,109 @@ private struct StreamButton: View {
     }
 }
 
+/// "…" becomes a cross when the options are open.
+private struct OptionsButton: View {
+    @Binding var isOpen: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button { isOpen.toggle() } label: {
+            ZStack {
+                Image(systemName: "ellipsis").opacity(isOpen ? 0 : 1).scaleEffect(isOpen && !reduceMotion ? 0.5 : 1)
+                Image(systemName: "xmark").opacity(isOpen ? 1 : 0).scaleEffect(isOpen || reduceMotion ? 1 : 0.5)
+            }
+            .rotationEffect(.degrees(isOpen && !reduceMotion ? 90 : 0))
+            .animation(.smooth(duration: 0.25), value: isOpen)
+            .font(.system(size: 14, weight: .semibold)).frame(width: 38, height: 38)
+            .contentShape(.circle).glassEffect(.regular.interactive(), in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isOpen ? "Close options" : "More options")
+        .help(isOpen ? "Close options" : "More options")
+    }
+}
+
 /// Rarely needed: login item, version, quit.
-private struct MoreMenu: View {
+private struct OptionsView: View {
     let streamer: Streamer
     let loginItem: LoginItem
     let version: String?
 
     var body: some View {
-        Menu {
+        VStack(spacing: 10) {
             if loginItem.isAvailable {
-                Toggle("Open at login", isOn: Binding { loginItem.isActive } set: { loginItem.setActive($0) })
-                Divider()
+                HStack {
+                    Text("Open at login")
+                    Spacer()
+                    Toggle("Open at login", isOn: Binding { loginItem.isActive } set: { loginItem.setActive($0) })
+                        .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                }
             }
-            if let version { Text("SyncPod \(version)") }
-            Button("Quit SyncPod") { streamer.quit() }.keyboardShortcut("q")
-        } label: {
-            Label("More options", systemImage: "ellipsis").labelStyle(.iconOnly)
-                .font(.system(size: 14, weight: .semibold)).frame(width: 38, height: 38)
-                .contentShape(.circle).glassEffect(.regular.interactive(), in: .circle)
+            HStack {
+                if let version { Text("Version \(version)").foregroundStyle(.secondary) }
+                Spacer()
+                Button { streamer.quit() } label: {
+                    Text("Quit").fontWeight(.medium).padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(.quaternary, in: .capsule)
+                }
+                .buttonStyle(Pressable())
+            }
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .fixedSize()
+        .tile()
+    }
+}
+
+// MARK: - Motion
+
+extension Animation {
+    /// A spring without bounce that can be reversed mid-flight: clicking again starts from where it is.
+    static let window = Animation.smooth(duration: 0.35)
+}
+
+/// Content that unfolds and folds back. It's always there: only its height changes, frame by frame,
+/// and the macOS window follows. If it appeared all at once, the window would jump to its new size.
+/// For people who asked for less motion, a simple fade.
+private struct Drawer<Inner: View>: View {
+    let isOpen: Bool
+    var gap = 10.0
+    /// Bottom: when closed, the content sits behind what comes before it. Top: behind what comes after it.
+    var pinnedTo = VerticalEdge.bottom
+    var origin = UnitPoint.bottom
+    var scale = 1.0
+    @ViewBuilder let content: Inner
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        DrawerHeight(openness: isOpen ? 1 : 0, gap: gap, pinnedTo: pinnedTo) {
+            content
+                .scaleEffect(isOpen || reduceMotion ? 1 : scale, anchor: origin)
+                .opacity(isOpen ? 1 : 0)
+                .animation(reduceMotion ? .easeOut(duration: 0.2) : .window, value: isOpen)
+        }
+        .animation(reduceMotion ? nil : .window, value: isOpen)
+        .disabled(!isOpen)
+        .accessibilityHidden(!isOpen)
+    }
+}
+
+private struct DrawerHeight: Layout {
+    var openness: Double
+    let gap: Double
+    let pinnedTo: VerticalEdge
+
+    var animatableData: Double {
+        get { openness }
+        set { openness = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        return CGSize(width: size.width, height: max(0, (size.height + gap) * openness))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let point = CGPoint(x: bounds.minX, y: pinnedTo == .bottom ? bounds.maxY : bounds.minY + gap)
+        subviews.first?.place(at: point, anchor: pinnedTo == .bottom ? .bottomLeading : .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
 
@@ -285,8 +397,10 @@ private struct Pill: ToggleStyle {
         Button { configuration.isOn.toggle() } label: {
             configuration.label
                 .padding(.horizontal, 9).padding(.vertical, 4)
-                .foregroundStyle(configuration.isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .background(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .capsule)
+                .foregroundStyle(configuration.isOn ? Color.white : .primary)
+                .background { Capsule().fill(.tint).opacity(configuration.isOn ? 1 : 0) }  // a fade, not a sudden swap
+                .background(.quaternary, in: .capsule)
+                .animation(.smooth(duration: 0.2), value: configuration.isOn)
         }
         .buttonStyle(Pressable())
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
