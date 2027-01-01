@@ -15,9 +15,7 @@ struct WindowView: View {
                 if streamer.speakers.isEmpty {
                     SearchingView()
                 } else {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: min(2, streamer.speakers.count)), spacing: 10) {
-                        ForEach(streamer.speakers) { SpeakerTile(row: $0, streamer: streamer) }
-                    }
+                    SpeakersView(streamer: streamer)
                     VolumeView(streamer: streamer)
                 }
                 ForEach(messages, id: \.self) { message in
@@ -62,40 +60,69 @@ private struct SearchingView: View {
     }
 }
 
+/// One or two speakers: tiles side by side. From three on, one line each: a grid would leave a hole.
+private struct SpeakersView: View {
+    let streamer: Streamer
+
+    var body: some View {
+        let inLines = streamer.speakers.count > 2
+        let layout = inLines ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            ForEach(streamer.speakers) { SpeakerTile(row: $0, streamer: streamer, isLine: inLines) }
+        }
+    }
+}
+
 /// A speaker: the whole tile is a button. When lit, it's part of the stream.
 private struct SpeakerTile: View {
     let row: SpeakerRow
     let streamer: Streamer
+    let isLine: Bool
 
     var body: some View {
         Button {
             streamer.select(row.id, row.hasFailed || !row.isSelected)  // after an error, touching it means trying again
         } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                ZStack {
-                    Circle().fill(row.isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
-                    if row.state == .connecting {
-                        ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
-                    } else {
-                        Image(systemName: row.hasFailed ? "exclamationmark" : row.icon)
-                            .symbolRenderingMode(.monochrome).font(.system(size: 17))
-                            .foregroundStyle(row.isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    }
+            if isLine {
+                HStack(spacing: 10) {
+                    icon(size: 28)
+                    name
+                    Spacer(minLength: 0)
+                    statusText.layoutPriority(1)  // a long name gives way, not the status
                 }
-                .frame(width: 34, height: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(row.id).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
-                    Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                .padding(.trailing, 4)
+                .tile(isLit: row.isSelected, padding: 8, cornerRadius: 18)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    icon(size: 34)
+                    VStack(alignment: .leading, spacing: 1) { name; statusText }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tile(isLit: row.isSelected)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .tile(isLit: row.isSelected)
         }
         .buttonStyle(Pressable())
         .accessibilityLabel(row.id)
         .accessibilityValue(status)
         .accessibilityAddTraits(row.isSelected ? .isSelected : [])
     }
+
+    private func icon(size: Double) -> some View {
+        ZStack {
+            Circle().fill(row.isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+            if row.state == .connecting {
+                ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
+            } else {
+                Image(systemName: row.hasFailed ? "exclamationmark" : row.icon)
+                    .symbolRenderingMode(.monochrome).font(.system(size: size / 2))
+                    .foregroundStyle(row.isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            }
+        }
+        .frame(width: size, height: size)
+    }
+
+    private var name: some View { Text(row.id).fontWeight(.semibold).lineLimit(1).truncationMode(.middle) }
+    private var statusText: some View { Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
 
     private var status: String {
         switch row.state {
@@ -349,19 +376,23 @@ private struct DrawerHeight: Layout {
 // MARK: - Styles
 
 private extension View {
-    func tile(isLit: Bool = false) -> some View { modifier(Tile(isLit: isLit)) }
+    func tile(isLit: Bool = false, padding: Double = 12, cornerRadius: Double = 20) -> some View {
+        modifier(Tile(isLit: isLit, padding: padding, cornerRadius: cornerRadius))
+    }
 }
 
 /// When lit, a tile is white with dark text, in both light and dark mode.
 private struct Tile: ViewModifier {
     let isLit: Bool
+    let padding: Double
+    let cornerRadius: Double
     @Environment(\.colorScheme) private var mode
 
     func body(content: Content) -> some View {
         content
             .environment(\.colorScheme, isLit ? .light : mode)
-            .padding(12)
-            .background(isLit ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.quinary), in: .rect(cornerRadius: 20))
+            .padding(padding)
+            .background(isLit ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.quinary), in: .rect(cornerRadius: cornerRadius))
     }
 }
 
