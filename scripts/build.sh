@@ -5,7 +5,8 @@ set -e
 cd "${0:A:h}/.."
 app=build/SyncPod.app
 swift build -c release --product SyncPod
-mkdir -p $app/Contents/MacOS
+mkdir -p $app/Contents/MacOS $app/Contents/Resources
+cp Resources/SyncPod.icns $app/Contents/Resources/
 rm -f $app/Contents/MacOS/SyncPod  # don't overwrite a running app
 cp "$(swift build -c release --show-bin-path)/SyncPod" $app/Contents/MacOS/SyncPod
 cat > $app/Contents/Info.plist <<P
@@ -16,7 +17,9 @@ cat > $app/Contents/Info.plist <<P
   <key>CFBundleName</key><string>SyncPod</string>
   <key>CFBundleExecutable</key><string>SyncPod</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>CFBundleShortVersionString</key><string>0.2</string>
+  <key>CFBundleVersion</key><string>0.2</string>
+  <key>CFBundleIconFile</key><string>SyncPod</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAudioCaptureUsageDescription</key><string>SyncPod captures your Mac's sound to send it to your HomePods.</string>

@@ -18,11 +18,11 @@ You need macOS 15 or later, and Xcode with Swift 6.2 or later. There is no ready
 ```bash
 git clone https://github.com/DenisR22/SyncPod.git
 cd SyncPod
-scripts/build.sh
-open build/SyncPod.app
+scripts/install.sh
+open /Applications/SyncPod.app
 ```
 
-A speaker icon appears in the menu bar. macOS asks for access to the local network, then for permission to record the Mac's audio: both are required.
+A speaker icon appears in the menu bar: SyncPod has no main window and no Dock icon. macOS asks for access to the local network, then for permission to record the Mac's audio: both are required.
 
 ## Known limitations
 
@@ -39,7 +39,7 @@ A speaker icon appears in the menu bar. macOS asks for access to the local netwo
 | `Sources/Capture` | captures the Mac's sound (Core Audio) |
 | `Sources/AirPlay` | the protocol: connection, pairing, encryption, clock, sending audio |
 | `Sources/SyncPod` | the app |
-| `scripts` | build the app |
+| `scripts` | build and install the app |
 
 ## Trademarks
 

@@ -3,6 +3,8 @@ import SwiftUI
 /// What opens under the menu bar icon.
 struct WindowView: View {
     let streamer: Streamer
+    var loginItem = LoginItem()
+    var version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -24,6 +26,10 @@ struct WindowView: View {
             if let errorMessage = streamer.errorMessage {
                 Text(errorMessage).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
+            if loginItem.isAvailable {
+                Divider()
+                LoginItemView(loginItem: loginItem)
+            }
             Divider()
             HStack {
                 Button("Quit") { streamer.quit() }
@@ -34,6 +40,9 @@ struct WindowView: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(streamer.state == .stopping || streamer.state == .stopped && !streamer.speakers.contains(where: \.isSelected))
+            }
+            if let version {
+                Text("Version \(version)").font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
         }
         .padding(16)
@@ -100,6 +109,25 @@ private struct SharedVolumeView: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct LoginItemView: View {
+    let loginItem: LoginItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Open at login")
+                Spacer()
+                Toggle("Open at login", isOn: Binding { loginItem.isActive } set: { loginItem.setActive($0) })
+                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+            }
+            if let message = loginItem.message {
+                Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear { loginItem.refresh() }
     }
 }
 
