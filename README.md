@@ -1,0 +1,46 @@
+# SyncPod
+
+A small Mac menu bar app that sends your Mac's sound to several HomePods at once, over AirPlay 2.
+
+This is a learning project: every part is written by hand in Swift, from audio capture to the AirPlay protocol, with no external dependencies.
+
+## What it does
+
+- Finds the HomePods on your network and plays them together, on a shared clock.
+- One volume for all speakers, or one volume per speaker.
+- The Mac's volume keys and the + and - buttons on the HomePods work while streaming.
+- You can add or remove a speaker without interrupting the others.
+
+## Install
+
+You need macOS 15 or later, and Xcode with Swift 6.2 or later. There is no ready-made app to download yet.
+
+```bash
+git clone https://github.com/DenisR22/SyncPod.git
+cd SyncPod
+scripts/build.sh
+open build/SyncPod.app
+```
+
+A speaker icon appears in the menu bar. macOS asks for access to the local network, then for permission to record the Mac's audio: both are required.
+
+## Known limitations
+
+- Only tested with two HomePod minis (version 27.3), on a single Mac.
+- Sound plays with a 2-second delay: fine for music, not for videos or games.
+- A slight crackle was heard once while changing the volume. The cause is still being investigated.
+- Putting the Mac to sleep and unplugging a speaker while streaming have not been tested.
+- Apple does not document AirPlay: an update could break streaming.
+
+## How it's built
+
+| Folder | Role |
+|---|---|
+| `Sources/Capture` | captures the Mac's sound (Core Audio) |
+| `Sources/AirPlay` | the protocol: connection, pairing, encryption, clock, sending audio |
+| `Sources/SyncPod` | the app |
+| `scripts` | build the app |
+
+## Trademarks
+
+Independent project, not affiliated with Apple. HomePod, AirPlay and Mac are trademarks of Apple Inc.
