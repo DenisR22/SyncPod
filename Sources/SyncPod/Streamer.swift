@@ -16,6 +16,8 @@ struct SpeakerRow: Identifiable {
     var sentAt: ContinuousClock.Instant?
     var state = State.idle
     var id: String { found.name }
+    /// The mini advertises "AudioAccessory5,x"; the two generations of the large one, "1,x" and "6,x".
+    var icon: String { found.model?.hasPrefix("AudioAccessory5,") == true ? "homepod.mini.fill" : "homepod.fill" }
 
     var hasFailed: Bool { if case .failed = state { true } else { false } }
 

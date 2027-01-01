@@ -5,6 +5,7 @@ import Network
 public struct FoundSpeaker: Identifiable, Hashable, Sendable {
     public let name: String
     public let endpoint: NWEndpoint
+    public var model: String? = nil  // "AudioAccessory5,1"
     public var id: String { name }
 }
 
@@ -18,7 +19,7 @@ public func homePodsOnNetwork() -> AsyncStream<[FoundSpeaker]> {
             for result in results {
                 guard case .service(let name, _, _, _) = result.endpoint,
                       case .bonjour(let record) = result.metadata, isHomePod(model: record["model"]) else { continue }
-                allFound[name] = FoundSpeaker(name: name, endpoint: result.endpoint)
+                allFound[name] = FoundSpeaker(name: name, endpoint: result.endpoint, model: record["model"])
             }
             continuation.yield(allFound.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
         }

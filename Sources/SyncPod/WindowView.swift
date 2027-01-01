@@ -77,7 +77,7 @@ private struct SpeakerTile: View {
                     if row.state == .connecting {
                         ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
                     } else {
-                        Image(systemName: row.hasFailed ? "exclamationmark" : "homepod.mini.fill")
+                        Image(systemName: row.hasFailed ? "exclamationmark" : row.icon)
                             .symbolRenderingMode(.monochrome).font(.system(size: 17))
                             .foregroundStyle(row.isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                     }
