@@ -12,7 +12,7 @@
 
 /* Volume */
 "Volume" = "Volume";
-"Linked" = "Ensemble";
+"Linked" = "Liées";
 "One volume for all speakers. While streaming, the Mac's volume keys control it too." = "Un seul volume pour toutes les enceintes. Pendant la diffusion, les touches de volume du Mac le règlent aussi.";
 "Unlinked: volume changed on “%@”." = "Séparées : volume changé sur « %@ ».";
 "Speaker volume" = "Volume des enceintes";
