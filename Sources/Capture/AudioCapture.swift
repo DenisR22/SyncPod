@@ -4,7 +4,7 @@ import CoreAudio
 import Foundation
 
 /// What we want to listen to.
-public enum Source {
+public enum Source: Sendable {
     case wholeMac
     case process(pid_t)
 }

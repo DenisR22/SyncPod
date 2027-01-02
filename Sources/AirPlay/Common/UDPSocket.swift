@@ -47,7 +47,7 @@ final class UDPSocket {
     }
 
     /// Calls `handler` with each packet and the address and port it came from.
-    func listen(on queue: DispatchQueue, handler: @escaping ([UInt8], String, UInt16) -> Void) {
+    func listen(on queue: DispatchQueue, handler: @escaping @Sendable ([UInt8], String, UInt16) -> Void) {
         let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
         source.setEventHandler { [descriptor] in
             var buffer = [UInt8](repeating: 0, count: 2048)

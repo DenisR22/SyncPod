@@ -26,7 +26,7 @@ public enum AirPlayError: LocalizedError {
 ///     CSeq: 1
 ///     Content-Length: 0
 ///
-public struct RTSPResponse {
+public struct RTSPResponse: Sendable {
     public let code: Int
     public let reason: String
     public let headers: [String: String]  // lowercase names
@@ -71,7 +71,7 @@ public struct RTSPResponse {
 }
 
 /// The conversation with the speaker: one request, one response, in order.
-final class RTSPClient {
+actor RTSPClient {
     private let connection: NWConnection
     private let queue = DispatchQueue(label: "syncpod.rtsp")
     private var received = Data(), raw = Data()
@@ -79,13 +79,13 @@ final class RTSPClient {
     private let verbose: Bool
     private let label: String  // to tell them apart when several speakers respond
     /// The last request in the queue.
-    private let latest = Mutex<Task<RTSPResponse, Error>?>(nil)
+    private var latest: Task<RTSPResponse, Error>?
 
     /// Added to every request. Without an "AirPlay/…" User-Agent, the HomePod answers 403.
-    var commonHeaders: [String: String] = ["User-Agent": "AirPlay/550.10"]
+    private var commonHeaders: [String: String] = ["User-Agent": "AirPlay/550.10"]
 
     /// Once set, the whole conversation is encrypted (AirPlay 2).
-    var channel: EncryptedChannel?
+    private var channel: EncryptedChannel?
 
     init(to speaker: NWEndpoint, verbose: Bool, label: String = "") {
         self.label = label
@@ -95,6 +95,10 @@ final class RTSPClient {
         connection = NWConnection(to: speaker, using: parameters)
         self.verbose = verbose
     }
+
+    func addCommonHeaders(_ headers: [String: String]) { commonHeaders.merge(headers) { $1 } }
+
+    func encrypt(with channel: EncryptedChannel) { self.channel = channel }
 
     /// Opens the connection and returns the addresses of both sides.
     func connect(timeout: Double = 30) async throws -> (local: String, remote: String) {
@@ -126,14 +130,11 @@ final class RTSPClient {
     /// a keep-alive would mix up the two responses.
     func request(_ method: String, _ uri: String, headers: [String: String] = [:],
                  type: String? = nil, body: Data = Data()) async throws -> RTSPResponse {
-        let task = latest.withLock { previous in
-            let next = Task { [previous] in
-                _ = await previous?.result
-                return try await self.exchange(method, uri, headers: headers, type: type, body: body)
-            }
-            previous = next
-            return next
+        let task = Task { [previous = latest] in
+            _ = await previous?.result
+            return try await exchange(method, uri, headers: headers, type: type, body: body)
         }
+        latest = task
         return try await task.value
     }
 
@@ -171,7 +172,7 @@ final class RTSPClient {
         }
     }
 
-    func close() { connection.cancel() }
+    nonisolated func close() { connection.cancel() }
 
     private func write(_ data: Data) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

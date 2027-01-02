@@ -1,7 +1,7 @@
 import Foundation
 
 /// What happened during a stream.
-public struct Report {
+public struct Report: Sendable {
     public var packets = 0, resent = 0, sendErrors = 0
     public var timeRequests = 0, events = 0
     /// Packets with something other than silence, and the largest amplitude (0 to 1).
@@ -14,7 +14,7 @@ public struct Report {
     /// Details for each speaker (AirPlay 2).
     public var speakers: [Detail] = []
 
-    public struct Detail {
+    public struct Detail: Sendable {
         public let name: String
         public var resent = 0, sendErrors = 0, timeRequests = 0
         /// Longest time without a time request, and time since the last one, in seconds.

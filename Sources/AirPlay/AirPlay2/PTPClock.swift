@@ -81,10 +81,14 @@ struct ClockStats {
 func now() -> Double { AVAudioTime.seconds(forHostTime: mach_absolute_time()) }
 
 /// Our PTP clock. It gives the time to all the speakers, 8 times a second.
-final class PTPClock {
+///
+/// An actor that runs on its own queue: the sockets and timers call us there too, and `assumeIsolated`
+/// checks it.
+actor PTPClock {
     let identity = UInt64.random(in: 1...UInt64.max) | 0xFFFF_0000_0000_0000
     private let events: UDPSocket, general: UDPSocket
-    private let queue = DispatchQueue(label: "syncpod.ptp", qos: .userInteractive)
+    private let queue = DispatchSerialQueue(label: "syncpod.ptp", qos: .userInteractive)
+    nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
     private let message: PTPMessage
     private var speakers: [String: ClockStats] = [:]  // by address
     private var timers: [DispatchSourceTimer] = []
@@ -98,36 +102,48 @@ final class PTPClock {
             throw AirPlayError.connection(String(localized: "clock ports 319 and 320 are already in use by another app"))
         }
         message = PTPMessage(clock: identity)
+        queue.sync { assumeIsolated { $0.start() } }
+    }
+
+    private func start() {
         events.listen(on: queue) { [weak self] request, ip, _ in
             let received = now()
-            guard let self, speakers[ip] != nil, let response = message.delayResponseMessage(to: request, receivedAt: received) else { return }
-            general.send(response, to: ip, port: 320)
-            speakers[ip]!.record(receivedAt: received)
+            self?.assumeIsolated { $0.answer(request, from: ip, receivedAt: received) }
         }
         general.listen(on: queue) { _, _, _ in }  // nothing to do with it: we're the reference
         every(1) { $0.announce() }
         every(0.125) { $0.sendSync() }
     }
 
-    func add(_ ip: String) {
-        queue.async { [self] in
-            speakers[ip] = ClockStats()
-            announce()
-            sendSync()
+    private func answer(_ request: [UInt8], from ip: String, receivedAt received: Double) {
+        guard speakers[ip] != nil, let response = message.delayResponseMessage(to: request, receivedAt: received) else { return }
+        general.send(response, to: ip, port: 320)
+        speakers[ip]!.record(receivedAt: received)
+    }
+
+    nonisolated func add(_ ip: String) {
+        queue.async {
+            self.assumeIsolated {
+                $0.speakers[ip] = ClockStats()
+                $0.announce()
+                $0.sendSync()
+            }
         }
     }
 
-    func remove(_ ip: String) { queue.async { [self] in speakers[ip] = nil } }
+    nonisolated func remove(_ ip: String) {
+        queue.async { self.assumeIsolated { $0.speakers[ip] = nil } }
+    }
 
-    func stats(of ip: String) -> ClockStats { queue.sync { speakers[ip] ?? ClockStats() } }
+    nonisolated func stats(of ip: String) -> ClockStats {
+        queue.sync { assumeIsolated { $0.speakers[ip] ?? ClockStats() } }
+    }
 
     func close() {
-        queue.sync {
-            timers.forEach { $0.cancel() }
-            timers = []
-            events.close()
-            general.close()
-        }
+        timers.forEach { $0.cancel() }
+        timers = []
+        events.close()
+        general.close()
     }
 
     private func announce() {
@@ -148,10 +164,10 @@ final class PTPClock {
         syncSequence &+= 1
     }
 
-    private func every(_ seconds: Double, _ action: @escaping (PTPClock) -> Void) {
+    private func every(_ seconds: Double, _ action: @escaping @Sendable (isolated PTPClock) -> Void) {
         let timer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
         timer.schedule(deadline: .now() + seconds, repeating: seconds, leeway: .milliseconds(1))
-        timer.setEventHandler { [weak self] in if let self { action(self) } }
+        timer.setEventHandler { [weak self] in self?.assumeIsolated { action($0) } }
         timer.resume()
         timers.append(timer)
     }

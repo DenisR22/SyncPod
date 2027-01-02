@@ -9,5 +9,5 @@ let package = Package(
         .target(name: "AirPlay"),
         .executableTarget(name: "SyncPod", dependencies: ["Capture", "AirPlay"]),
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )
