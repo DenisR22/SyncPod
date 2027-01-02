@@ -9,6 +9,7 @@ A small Mac menu bar app that sends your Mac's sound to several HomePods at once
 - Finds the HomePods on your network and plays them together, on a shared clock.
 - One volume for all speakers, or one volume per speaker.
 - The Mac's volume keys and the + and - buttons on the HomePods work while streaming.
+- Touch the top of a HomePod to pause or resume what plays on your Mac.
 - You can add or remove a speaker without interrupting the others.
 - In English or French, following your macOS language (English if yours is neither).
 
@@ -38,6 +39,8 @@ While you stream, a purple dot appears in the menu bar, and Control Center says 
 
 - Only tested with two HomePod minis (version 27.3), on a single Mac.
 - Sound plays with a 2-second delay: fine for music, not for videos or games.
+- When you resume, the sound takes those 2 seconds to come back.
+- Pausing from a HomePod relies on a private macOS framework (MediaRemote): an update could break it.
 - A slight crackle was heard once while changing the volume. The cause is still being investigated.
 - Putting the Mac to sleep and unplugging a speaker while streaming have not been tested.
 - Apple does not document AirPlay: an update could break streaming.

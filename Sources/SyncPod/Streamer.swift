@@ -206,6 +206,8 @@ final class Streamer {
                     Task { @MainActor in self?.lost(id) }
                 } onVolume: { [weak self] volume in
                     DispatchQueue.main.async { self?.followButtons(id, volume: volume) }
+                } onTouch: { [weak self] in
+                    DispatchQueue.main.async { self?.playPause() }
                 }
                 update(id) { $0.state = .playing; $0.sentVolume = row.volume; $0.sentAt = .now }
                 try await startCapture(to: session)
@@ -251,6 +253,13 @@ final class Streamer {
         if isLinked { unlink(by: id) }
         update(id) { $0.volume = volume; $0.sentVolume = volume }
         Preferences.volumes[id] = volume
+    }
+
+    /// Someone touched the top of a speaker: pause or resume the app that plays on the Mac.
+    private func playPause() {
+        guard state == .streaming, let session else { return }
+        guard MediaRemote.togglePlayPause() else { return print("macOS refused the play/pause command") }
+        session.playPauseToggled()
     }
 
     private func lost(_ id: String) {

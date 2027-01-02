@@ -47,6 +47,9 @@ enum Packet {
         return (0..<count).map { start &+ $0 }
     }
 
+    /// For FLUSH: "forget everything before this packet".
+    static func flushInfo(sequence: UInt16, position: UInt32) -> String { "seq=\(sequence);rtptime=\(position)" }
+
     static func resend(of packet: [UInt8]) -> [UInt8] { [0x80, 0xD6, 0x00, 0x01] + packet }
 
     static func bytes<T: FixedWidthInteger>(_ value: T) -> [UInt8] {

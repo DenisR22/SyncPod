@@ -14,6 +14,8 @@ final class Speaker {
     var onLost: (() -> Void)?
     /// Called every second with the speaker's real volume (0 to 100).
     var onVolume: ((Double) -> Void)?
+    /// Called when someone touches the top of the speaker.
+    var onTouch: (() -> Void)?
 
     private let rtsp: RTSPClient
     private let verbose: Bool
@@ -65,11 +67,12 @@ final class Speaker {
             "timingPeerInfo": peer, "timingPeerList": [peer],
         ])
         guard let eventPort = port(session["eventPort"]) else { throw AirPlayError.unreadableResponse }
-        // The speaker wants an open return channel, for its volume buttons for example.
+        // The speaker wants an open return channel: this is how it tells us that someone touched it.
         events = EventChannel(ip: remote, port: eventPort, channel: EncryptedChannel(
             output: deriveKey(secret, salt: "Events-Salt", usage: "Events-Read-Encryption-Key"),
-            input: deriveKey(secret, salt: "Events-Salt", usage: "Events-Write-Encryption-Key"))) { [name, verbose] message in
+            input: deriveKey(secret, salt: "Events-Salt", usage: "Events-Write-Encryption-Key"))) { [name, verbose, onTouch] message in
                 if verbose { print("  \(name) reports: \(message.type) \(message.value)") }
+                if message.isTouch { onTouch?() }
             }
         r.clock.add(remote)
 
@@ -118,6 +121,11 @@ final class Speaker {
 
     func adjust(volume: Double) async throws {
         _ = try await rtsp.request("SET_PARAMETER", uri, type: "text/parameters", body: volumeBody(volume))
+    }
+
+    /// Empties the speaker's reserve: it forgets every packet before this one.
+    func flush(before sequence: UInt16, position: UInt32) async throws {
+        _ = try await rtsp.request("FLUSH", uri, headers: ["RTP-Info": Packet.flushInfo(sequence: sequence, position: position)])
     }
 
     func close() async {
@@ -210,6 +218,9 @@ final class EventChannel {
 struct SpeakerMessage {
     var cseq: String?
     var type = "", value = ""
+    /// The speaker picks "play" or "paus" from what it believes, which may be wrong: it doesn't know
+    /// that the music was paused on the Mac. So both mean the same thing to us.
+    var isTouch: Bool { type == "sendMediaRemoteCommand" && ["play", "paus"].contains(value) }
 
     /// Removes a complete message from the start of `received`, or returns `nil` if part of it is missing.
     static func extract(from received: inout Data) -> SpeakerMessage? {

@@ -19,6 +19,7 @@ public final class AirPlay2Stream {
     private let origin = UInt32.random(in: 0...UInt32.max)
     private let stream = UInt32.random(in: 1...UInt32.max)
     private var timeline = Timeline()
+    private var pauseFilter = PauseFilter()
     private var sent = 0
     private var recents: [UInt16: [UInt8]] = [:]
     private var report = Report()
@@ -61,10 +62,11 @@ public final class AirPlay2Stream {
 
     /// Adds a speaker already found on the network, even if streaming has started.
     public func addSpeaker(_ found: FoundSpeaker, volume: Double, onLost: (() -> Void)? = nil,
-                           onVolume: ((Double) -> Void)? = nil) async throws {
+                           onVolume: ((Double) -> Void)? = nil, onTouch: (() -> Void)? = nil) async throws {
         let speaker = Speaker(name: found.name, endpoint: found.endpoint, verbose: verbose)
         speaker.onLost = onLost
         speaker.onVolume = onVolume
+        speaker.onTouch = onTouch
         do {
             try await speaker.open(.init(stream: stream, audioKey: key, controlPort: control.port,
                                          clock: clock, group: group, volume: volume))
@@ -90,6 +92,32 @@ public final class AirPlay2Stream {
 
     public func adjust(volume: Double, for name: String) async throws {
         try await queue.sync { speakers.first { $0.name == name } }?.adjust(volume: volume)
+    }
+
+    /// Call when the Mac was just told to pause or resume. If sound was playing, the speakers go quiet
+    /// right away instead of finishing the 2 s they already have.
+    public func playPauseToggled() {
+        queue.async { [self] in
+            guard pauseFilter.touch() else { return }
+            let next = sequence, position = origin &+ UInt32(truncatingIfNeeded: sent)
+            for speaker in speakers where speaker.started {
+                let name = speaker.name
+                Task {
+                    do {
+                        try await speaker.flush(before: next, position: position)
+                        restart(name)
+                    } catch {
+                        // Not serious: this speaker goes quiet 2 s later.
+                        print("“\(name)” didn't empty its reserve: \(error.localizedDescription)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The speaker's reserve is empty: its next packet is a first one again.
+    private func restart(_ name: String) {
+        queue.async { [self] in speakers.first { $0.name == name }?.started = false }
     }
 
     /// Provides sound to stream: 44,100 Hz, alternating left and right samples.
@@ -136,7 +164,8 @@ public final class AirPlay2Stream {
     // MARK: - Sending
 
     private func sendPackets() {
-        while let block = timeline.nextPacket() {
+        while let captured = timeline.nextPacket() {
+            let block = pauseFilter.filter(captured)
             for speaker in speakers where !speaker.started { sendSync(first: true, to: [speaker]) }
             let header = Packet.audio(first: false, sequence: sequence,
                                       position: origin &+ UInt32(truncatingIfNeeded: sent), stream: stream, data: [])
